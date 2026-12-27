@@ -13,7 +13,7 @@ section,details{margin:18px 0;padding:16px;border:1px solid #405465;border-radiu
 <nav><button id="refresh">Actualiser</button><span id="state" role="status"></span></nav>
 <div id="campaigns"></div><aside></aside>
 <h2>Archives · Génération HTTP avec PolyStrata</h2>
-<p>Chaque cycle répète la même demande. Le débit affiché ici est celui du moteur, hors chargement et lecture du prompt.</p><div id="history"></div><main></main><footer><a href="index.json">Catalogue JSON</a><span>Mesures réalisées dans Nestor Full</span></footer>
+<p>Les six premières vidéos ont été recadrées et éclaircies. Le bandeau indique le relevé GPU de chaque seconde. Le lien sous chaque vidéo ouvre la prise complète. Chaque cycle répète la même demande. Le débit affiché ici est celui du moteur, hors chargement et lecture du prompt.</p><div id="history"></div><main></main><footer><a href="index.json">Catalogue JSON</a><span>Mesures réalisées dans Nestor Full</span></footer>
 <script>
 const main=document.querySelector('main'), state=document.querySelector('#state');
 function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
@@ -27,28 +27,9 @@ function player(parent,base,title,legacy=false){
  const right=add(meter,'div',''), cap=add(right,'b',''), peak=add(right,'span','');
  const bar=add(parent,'progress','');bar.hidden=true;
  const note=add(parent,'small','Relevés GPU en cours de chargement…');
- const zoom=legacy?add(parent,'canvas',''):null;
  const video=add(parent,'video','');video.controls=true;video.preload=legacy?'metadata':'none';video.playsInline=true;
  video.setAttribute('aria-label',title);
- if(zoom){
-  zoom.width=716;zoom.height=157;zoom.hidden=true;
-  zoom.setAttribute('aria-label','Agrandissement du moniteur GPU');
-  const ctx=zoom.getContext('2d',{willReadFrequently:true});
-  function paint(){
-   if(video.readyState<2||video.videoWidth!==1600||video.videoHeight!==900)return;
-   try{
-    ctx.drawImage(video,884,0,716,157,0,0,716,157);
-    const frame=ctx.getImageData(0,0,716,157),p=frame.data;
-    for(let i=0;i<p.length;i+=4){
-     const shade=255-Math.min(255,Math.max(0,Math.max(p[i],p[i+1],p[i+2])-40)*2.1);
-     p[i]=shade*.96;p[i+1]=shade*.9+20;p[i+2]=shade*.82+45;
-    }
-    ctx.putImageData(frame,0,0);zoom.hidden=false;
-   }catch{zoom.hidden=true}
-  }
-  video.onloadeddata=video.onseeked=paint;
- }
- video.src=base+'demo.mp4';
+ video.src=base+(legacy?'light-v1.mp4':'demo.mp4');
  fetch(base+'gpu.csv').then(res=>{if(!res.ok)throw Error();return res.text()}).then(csv=>{
   const [header,...lines]=csv.trim().split(/\r?\n/);
   const fields=header.split(',').map(x=>x.trim());
@@ -60,11 +41,11 @@ function player(parent,base,title,legacy=false){
   peak.textContent='Pic mesuré '+fmt(Math.max(...samples.map(s=>s.draw)))+' W';
   note.textContent='Un relevé par seconde · synchronisation approximative';
   function update(){
-   const sample=samples[Math.min(samples.length-1,Math.round(video.currentTime))];
+   const sample=samples[Math.min(samples.length-1,Math.floor(video.currentTime))];
    value.textContent=fmt(sample.draw)+' W';cap.textContent='Limite '+fmt(sample.limit)+' W';
    bar.max=sample.limit;bar.value=sample.draw;bar.hidden=false;
   }
-  video.ontimeupdate=()=>{update();if(zoom)video.onloadeddata()};
+  video.ontimeupdate=update;
   update();
  }).catch(()=>{note.textContent='Relevés indisponibles. Consultez le fichier GPU.'});
 }
@@ -190,10 +171,22 @@ for(const file of files){
  try{drawCampaign(campaigns,file,await json(file))}
  catch{add(campaigns,'p','Campagne indisponible · '+file)}
 }
-if(/^#job-[a-f0-9]{16}$/.test(location.hash))document.querySelector(location.hash)?.scrollIntoView();
+if(/^#job-[a-f0-9]{16}$/.test(location.hash)){
+ const found=document.querySelector(location.hash);
+ if(found)found.scrollIntoView();
+ else add(campaigns,'p','La campagne demandée n’est pas encore publiée. Les vidéos ci-dessous proviennent des archives.');
+}
 return data
 }catch{return json('index.json')}
 }
+const recut=new Set([
+  "runs/20261227T082336Z-572359-Qwen4-35B-A3B-UD-Q3_K_XL-001/demo.mp4",
+  "runs/20261227T082257Z-570959-Qwen4-35B-A3B-UD-Q3_K_XL-001/demo.mp4",
+  "runs/20261227T073915Z-521351-Qwen4-35B-A3B-UD-Q3_K_XL-001/demo.mp4",
+  "runs/20261227T073732Z-518668-Qwen4-35B-A3B-UD-Q3_K_XL-001/demo.mp4",
+  "runs/20261226T210125Z-61931-Qwen4-35B-A3B-UD-Q3_K_XL-001/demo.mp4",
+  "runs/20261226T205929Z-54418-Qwen4-35B-A3B-UD-Q3_K_XL-001/demo.mp4"
+]);
 async function render(){
 state.textContent='Chargement…';
 try{
@@ -211,8 +204,8 @@ if(count.length===5&&Number.isFinite(r.generation_seconds)&&Number.isFinite(r.ti
 add(card,'strong',r.tokens_per_second+' tok/s');
 add(card,'p','Premier token en '+Number(r.ttft_seconds).toLocaleString('fr',{maximumFractionDigits:3})+' s · '+Object.values(r.checks||{}).filter(x=>x==='pass').length+'/5 tests HTTP')}
 catch{add(card,'p',row.summary)}
-player(card,dir,row.title,true);
-const links=add(card,'nav','');for(const [name,path] of [['Résultats','results.json'],['GPU','gpu.csv'],['Vidéo','demo.mp4']])add(links,'a',name).href=dir+path;
+player(card,dir,row.title,recut.has(dir+'demo.mp4'));
+const links=add(card,'nav','');for(const [name,path] of [['Résultats','results.json'],['GPU','gpu.csv'],['Vidéo originale','demo.mp4']])add(links,'a',name).href=dir+path;
 }
 const archive=document.querySelector('#history');archive.replaceChildren();
 for(const warm of [false,true]){
