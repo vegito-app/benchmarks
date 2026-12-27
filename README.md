@@ -88,3 +88,9 @@ Le même serveur reste chargé à 65 536 tokens par configuration pour le test H
 Depuis la session de publication configurée, lancer `python3 publication/wait_publish.py --run NUMERO --sha COMMIT --publish`. Le catalogue campaign-job-….json est envoyé après contrôle des fichiers SFTP et HTTPS. Le site découvre les campagnes sans modifier index.json ni les archives.
 
 Le résumé Actions pointe vers la campagne. Après publication, `make campaign-notes RUN=52117132595` affiche son Markdown. Sur la machine de publication connectée à GitHub, `make campaign-release RUN=52117132595` crée une release dédiée au commit mesuré, sans remplacer la dernière release logicielle. La commande refuse une campagne incomplète et ne modifie aucune release existante.
+
+### Capture dans Nestor Full
+
+Installer btop (thème flat-remix-light), nvtop avec l’option -P, nvitop, xterm et DejaVu Sans Mono. OBS reste sur :1 et enregistre uniquement le bureau privé 1600 × 900. En haut, btop affiche CPU et mémoire à gauche et nvitop affiche le GPU à droite avec un relevé de puissance agrandi. En bas apparaissent le code et les courbes nvtop. Les listes de processus sont désactivées ou filtrées.
+
+Pour la RTX 2080 Ti avec le pilote 535 du lab et le toolkit 12.8, utiliser `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75-real -DGGML_CUDA_COMPRESSION_MODE=none` à la configuration CMake. Le contrôle de placement des poids sur CUDA requiert le niveau de journalisation 4.

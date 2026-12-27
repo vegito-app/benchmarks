@@ -131,16 +131,17 @@ try:
     if f"Écran privé {private_display}" not in loaded_scene or "xshm-input: Geometry 1600x900" not in loaded_scene:
         raise RuntimeError("Source OBS privée non confirmée")
     tree = command("xwininfo", "-root", "-tree", env=private)
-    if '"nvitop"' not in tree:
-        raise RuntimeError("Volet nvitop absent")
+    for panel in ("nvitop", "nvtop", "btop", "watts"):
+        if f'"{panel}"' not in tree:
+            raise RuntimeError(f"Volet {panel} absent")
     display = Path("live.txt").resolve()
     display.write_text(f"{engine}  {model}    RTX 2080 Ti  |  200 W\n\n")
     for line in tree.splitlines():
         if re.search(r'"(?:sh|OBS Benchmark gauche)":', line):
             command("xkill", "-id", line.split()[0], env=private)
     with open("terminal.log", "wb") as out:
-        sp.Popen(["xterm", "-T", "OBS Benchmark gauche", "-fa", "DejaVu Sans Mono", "-fs", "19",
-                  "-geometry", "98x13+0+442", "-b", "8", "-bg", "#101820", "-fg", "#edf4fa",
+        sp.Popen(["xterm", "-T", "OBS Benchmark gauche", "-fa", "DejaVu Sans Mono", "-fs", "14",
+                  "-geometry", "65x18+0+454", "-b", "6", "-bw", "0", "-bg", "#101820", "-fg", "#edf4fa",
                   "-e", "tail", "-n", "+1", "-f", str(display)],
                  env=private, stdin=sp.DEVNULL, stdout=out, stderr=out, start_new_session=True)
     time.sleep(1)
