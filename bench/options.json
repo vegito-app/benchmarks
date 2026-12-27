@@ -1,0 +1,11 @@
+{
+  "model": "qwen4:35b-a3b",
+  "stream": true,
+  "think": false,
+  "options": {
+    "num_ctx": 4096,
+    "seed": 42,
+    "temperature": 0,
+    "num_predict": 1536
+  }
+}
