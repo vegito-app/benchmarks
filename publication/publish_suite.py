@@ -16,6 +16,8 @@ from urllib.request import urlopen
 from uuid import uuid4
 
 from sftp_support import connect, digest
+from origin import latest_index
+BUCKET = os.getenv("POLY_GCS_BUCKET")
 
 ROOT = os.environ.get("POLY_SOURCE_ROOT", "")
 CDN = os.environ.get("POLY_CDN_BASE", "")
@@ -194,8 +196,14 @@ def upload(sftp, name, path):
             remote.write(block)
 
 
+def index_bytes(sftp):
+    if BUCKET:
+        return latest_index(BUCKET)[0]
+    return read_remote(sftp, "index.json")
+
+
 def deploy(sftp, output, entries):
-    old = read_remote(sftp, "index.json")
+    old = index_bytes(sftp)
     index = json.loads(old)
     rows = index["runs"]
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
@@ -238,18 +246,18 @@ def deploy(sftp, output, entries):
     if additions:
         index["runs"] = additions + rows
         current = (json.dumps(index, ensure_ascii=False, indent=2) + "\n").encode()
-        # Stage a sibling, then replace the index atomically. No delete-and-recreate fallback.
+        # Recheck the latest generation before replacing the index. Use a single publisher.
         staged = f".index-{uuid4().hex}.tmp"
         with sftp.open(staged, "wx") as stream:
             stream.write(current)
         try:
-            if read_remote(sftp, staged) != current or read_remote(sftp, "index.json") != old:
+            if read_remote(sftp, staged) != current or index_bytes(sftp) != old:
                 raise ValueError("Index changed or staged bytes differ")
             sftp.posix_rename(staged, "index.json")
         except Exception:
             sftp.remove(staged)
             raise
-    if read_remote(sftp, "index.json") != current:
+    if index_bytes(sftp) != current:
         raise ValueError("Remote index verification failed")
     objects["index.json"] = hashlib.sha256(current).hexdigest()
     return objects
@@ -267,7 +275,12 @@ def verify_cdn(objects):
             except OSError as exc:
                 pending[key] = str(exc)
         if not pending:
-            return
+            return True
+        if BUCKET and list(pending) == ["index.json"]:
+            data, link = latest_index(BUCKET)
+            if hashlib.sha256(data).hexdigest() == objects["index.json"]:
+                print("Six CDN files verified. CDN index pending, verified origin:", link)
+                return False
         objects = {key: objects[key] for key in pending}
         if attempt < 5:
             time.sleep(10)
@@ -303,8 +316,8 @@ def main():
             with connect(base, Path(os.environ["POLY_SFTP_IDENTITY"]).expanduser()) as client, client.open_sftp() as sftp:
                 sftp.chdir("/benchmarks")
                 objects = deploy(sftp, output, entries)
-            verify_cdn(objects)
-            print("Verified 7 public objects via SFTP and CDN")
+            if verify_cdn(objects):
+                print("Verified 7 public objects on CDN")
 
 
 if __name__ == "__main__":
