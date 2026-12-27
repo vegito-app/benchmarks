@@ -107,7 +107,7 @@ def main():
         security=json.loads(output(["docker","-H",docker_host,"info","--format","{{json .SecurityOptions}}"]))
         if "name=rootless" not in security: parser.error("Docker daemon is not rootless")
         output(["docker","-H",docker_host,"image","inspect","--format","{{.Id}}","python:3.12-alpine"])
-        files=("stock.txt","stock_cases.py","runner.py","benchmark.py","studio.sh","check.sh","check_http.py","prompt.txt","options.json")
+        files=("stock.txt","stock_cases.py","runner.py","benchmark.py","studio.sh","panels.sh","check.sh","check_http.py","prompt.txt","options.json")
         version={name:digest(BASE/name) for name in files}
         suite=Path(os.environ["POLY_ROOT"])/"bench/runs"/(dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+f"-{os.getpid()}")
         suite.mkdir(parents=True)

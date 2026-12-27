@@ -49,6 +49,7 @@ def recipe(root, out, engine, quant):
                BENCH_CTX="65536", BENCH_REV=rev, NESTOR_TEST_DOCKER_HOST=os.environ["DOCKER_HOST"])
     if engine == "PolyStrata":
         return ["bash", CODE / "serve.sh"], env
+    env["LLAMA_ARG_LOG_VERBOSITY"] = "4"  # CUDA buffer placement is logged at TRACE.
     env["LD_LIBRARY_PATH"] = str(root / "cuda/lib") + ":" + env.get("LD_LIBRARY_PATH", "")
     return [root / binary, "-m", args[idx], "-a", model, "-c", "65536", "-np", "1",
             "--host", "127.0.0.1", "--port", "18245", "--jinja", "-ctk", "q8_0",
