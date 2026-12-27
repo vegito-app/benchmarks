@@ -91,6 +91,6 @@ Le résumé Actions pointe vers la campagne. Après publication, `make campaign-
 
 ### Capture dans Nestor Full
 
-Installer btop (thème flat-remix-light), nvtop avec l’option -P, nvitop, xterm et DejaVu Sans Mono. OBS reste sur :1 et enregistre uniquement le bureau privé 1600 × 900. En haut, btop affiche CPU et mémoire à gauche et nvitop affiche le GPU à droite avec un relevé de puissance agrandi. En bas apparaissent le code et les courbes nvtop. Les listes de processus sont désactivées ou filtrées.
+Installer btop (thème flat-remix-light), nvtop avec l’option -P, nvitop, xterm et DejaVu Sans Mono. OBS reste sur :1 et enregistre uniquement le bureau privé 1600 × 900. En haut, btop affiche CPU, mémoire, swap, réseau et processus triés par charge CPU à gauche et nvitop affiche le GPU à droite avec un relevé de puissance agrandi. En bas apparaissent le code et les courbes nvtop. La vue compacte de btop montre le PID, le nom du programme, l’utilisateur abrégé, la mémoire et le CPU. Les listes GPU restent masquées.
 
 Pour la RTX 2080 Ti avec le pilote 535 du lab et le toolkit 12.8, utiliser `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75-real -DGGML_CUDA_COMPRESSION_MODE=none` à la configuration CMake. Le contrôle de placement des poids sur CUDA requiert le niveau de journalisation 4.
