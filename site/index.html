@@ -127,9 +127,13 @@ function drawCampaign(parent,file,data){
    add(select,'option',name).value=key;
   const results=add(pane,'div','');
   function order(mode){
-   const ranked=rank(rows,mode);
+   const eligible=x=>!tools||!(x.row.agent_unavailable||x.row.registry_unavailable);
+   const ranked=rank(rows.filter(eligible),mode);
    results.replaceChildren();
    board(results,ranked,tools,mode);
+   for(const {row} of rows.filter(x=>!eligible(x))){
+    add(results,'p',row.engine+' · '+row.quant+' — Hermes hors classement (erreur de requête).');
+   }
    for(const {index,row} of ranked){
    const detail=add(results,'details',''), summary=add(detail,'summary','');
    add(summary,'b',row.engine+' · '+row.quant);
