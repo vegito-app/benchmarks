@@ -45,7 +45,10 @@ def test_case(case, factory, registry, model):
                     model=model, enabled_toolsets=["bench_safe"], quiet_mode=True,
                     skip_memory=True, skip_context_files=True, skip_background_review=True,
                     max_iterations=5, max_tokens=384, run_budget_seconds=240,
-                    request_overrides={"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}, "temperature": 0})
+                    reasoning_config={"enabled": False, "effort": "none"},
+                    request_overrides={"extra_body": {"chat_template_kwargs": {"enable_thinking": False,
+                                                                               "reasoning_effort": "off"}},
+                                       "temperature": 0})
     if agent.valid_tool_names != names:
         raise RuntimeError(f"Unexpected Hermes tool surface {sorted(agent.valid_tool_names)}")
     start = time.monotonic()
@@ -54,7 +57,7 @@ def test_case(case, factory, registry, model):
     match = (result.get("final_response") or "").strip() == answer
     ok = calls == [(name, True) for name in order] and match and not result.get("error")
     print(case, calls, "match", match, "error", str(result.get("error") or "")[:140], flush=True)
-    return dict(case=case, passed=bool(ok), calls=[dict(name=n, valid=v) for n,v in calls],
+    return dict(case=case, passed=bool(ok), request_failed=bool(result.get("error")), calls=[dict(name=n, valid=v) for n,v in calls],
                 answer_match=match, seconds=round(time.monotonic()-start, 3))
 
 

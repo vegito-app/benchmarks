@@ -32,6 +32,8 @@ def prepare(job, fetch, public):
             cases = source["cases"]
             if [x["case"] for x in cases] != ["lookup", "chain", "no_tool"]:
                 raise ValueError("Incomplete Hermes report")
+            if any(c.get("request_failed") for c in cases):
+                row[mode+"_unavailable"] = True
             row[mode] = [dict(case=c["case"], passed=c["passed"] is True,
                               seconds=metric(c["seconds"]), calls=len(c["calls"])) for c in cases]
         for n in range(3):

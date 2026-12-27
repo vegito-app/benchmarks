@@ -41,7 +41,8 @@ def notes(number, data):
         cases = row["registry"] + row["agent"]
         if len(cases) != 6:
             raise ValueError("Incomplete Hermes report")
-        cells.append(f"{sum(c['passed'] is True for c in cases)}/6")
+        unavailable = row.get("agent_unavailable") or row.get("registry_unavailable")
+        cells.append("Hors classement (erreur de requête)" if unavailable else f"{sum(c['passed'] is True for c in cases)}/6")
         lines.append("| " + " | ".join(cells) + " |")
     lines += ["", "Chaque cellule HTTP indique le débit après le premier fragment et le nombre de contrôles réussis. "
               "La répétition reprend le même prompt. Hermes regroupe trois scénarios dans chacun des deux modes, registre et agent."]

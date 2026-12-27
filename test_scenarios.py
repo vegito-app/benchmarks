@@ -17,6 +17,10 @@ class Scenarios(unittest.TestCase):
     def simulate(self, case, response):
         registry = Registry()
         def factory(**kw):
+            self.assertFalse(kw["reasoning_config"]["enabled"])
+            opts = kw["request_overrides"]["extra_body"]["chat_template_kwargs"]
+            self.assertFalse(opts["enable_thinking"])
+            self.assertEqual(opts["reasoning_effort"], "off")
             return SimpleNamespace(valid_tool_names=set(registry.handlers),
                 run_conversation=lambda **kw: {"final_response":response(registry.handlers)})
         return measure(case, factory, registry, "local")["passed"]
