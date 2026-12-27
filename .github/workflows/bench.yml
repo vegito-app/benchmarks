@@ -24,6 +24,7 @@ jobs:
           python3 -m compileall -q bench publication *.py
           for file in *.sh bench/*.sh; do bash -n "$file"; done
           python3 -m unittest -v
+          node site/test-ranking.cjs
           python3 http_bench.py | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
   nestor:
