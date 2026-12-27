@@ -36,6 +36,12 @@ jobs:
     concurrency: nestor-polystrata
     timeout-minutes: 350
     steps:
+      - name: Lien permanent de la campagne
+        if: inputs.scenario == 'campaign' || github.event_name == 'push'
+        run: |
+          job=$(printf 'job-%016x' "$GITHUB_RUN_ID")
+          echo "### Comparaison PolyStrata et llama.cpp CUDA" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Vidéos et résultats après publication](https://images.vegito.app/vegito-app/benchmarks/index.html#$job)" >> "$GITHUB_STEP_SUMMARY"
       - name: Request the reviewed recipe in Nestor Full
         env:
           SCENARIO: ${{ inputs.scenario || 'campaign' }}

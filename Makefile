@@ -16,3 +16,9 @@ publish:
 .PHONY: campaign
 campaign:
 	python3 -u campaign.py
+
+.PHONY: campaign-notes campaign-release
+campaign-notes:
+	python3 publication/release_notes.py --run "$(RUN)"
+campaign-release:
+	python3 publication/release_notes.py --run "$(RUN)" --release
