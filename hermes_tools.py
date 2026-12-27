@@ -45,7 +45,7 @@ def test_case(case, factory, registry, model):
                     model=model, enabled_toolsets=["bench_safe"], quiet_mode=True,
                     skip_memory=True, skip_context_files=True, skip_background_review=True,
                     max_iterations=5, max_tokens=384, run_budget_seconds=240,
-                    request_overrides={"chat_template_kwargs": {"enable_thinking": False}, "temperature": 0})
+                    request_overrides={"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}, "temperature": 0})
     if agent.valid_tool_names != names:
         raise RuntimeError(f"Unexpected Hermes tool surface {sorted(agent.valid_tool_names)}")
     start = time.monotonic()
