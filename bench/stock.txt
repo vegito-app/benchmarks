@@ -1,0 +1,6 @@
+Implémente en Python 3 standard un service HTTP autonome en mémoire, sur 127.0.0.1:8080. Réponds uniquement par le code, sans Markdown. Toutes les réponses, erreurs incluses, sont JSON UTF-8.
+GET /health → 200 {"status":"ok"}. POST /echo renvoie le JSON reçu avec 200, ou 400 si invalide. Toute autre combinaison GET/POST et chemin non définie renvoie 404.
+GET /stock → 200 et le stock courant, initialement {"A":5,"B":3}.
+POST /reserve reçoit un objet contenant exactement id (chaîne non vide) et items (objet non vide de clés A ou B et quantités entières strictement positives, ni booléens ni flottants). JSON invalide ou schéma invalide → 400.
+Pour un nouvel id, si tout est disponible, décrémente le stock et mémorise la demande et le stock juste après. Renvoie 201 et ce stock. Si un article manque, renvoie 409 sans modifier le stock ni mémoriser cet id.
+Pour un id déjà accepté, avant de tester les disponibilités, compare les items sans tenir compte de l’ordre des clés. S’ils sont identiques renvoie 200 et le stock historique de cette réservation sans rien débiter. Sinon renvoie 409. Valide toujours le schéma avant de traiter un doublon.

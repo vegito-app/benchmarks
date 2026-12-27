@@ -30,7 +30,10 @@ trap 'exit 143' TERM
 trap 'exit 130' INT
 for i in {1..40}; do DISPLAY="$capture" xdpyinfo >/dev/null 2>&1 && break; sleep .2; done
 DISPLAY="$capture" xdpyinfo >/dev/null
-DISPLAY="$capture" xterm -T nvitop -fn 8x13 -geometry 87x65+888+8 -b 8 -bg '#101820' -fg '#edf4fa' -e nvitop --monitor compact --readonly --ascii --pid 2147483647 &
+DISPLAY="$capture" xterm -T nvitop -fa 'DejaVu Sans Mono' -fs 21 -geometry 87x12+0+0 -b 8 -bg '#ffffff' -fg '#102139' \
+  -xrm 'XTerm*color1: #ae1427' -xrm 'XTerm*color2: #00633f' -xrm 'XTerm*color3: #844000' \
+  -xrm 'XTerm*color4: #123aa1' -xrm 'XTerm*color5: #83168a' -xrm 'XTerm*color6: #005578' \
+  -xrm 'XTerm*boldColors: false' -e nvitop --light --monitor compact --readonly --ascii --pid 2147483647 &
 mkdir -p "$XDG_CONFIG_HOME/obs-studio/basic/profiles/OBSCheck" "$XDG_CONFIG_HOME/obs-studio/basic/scenes" "$dir/video"
 cat > "$XDG_CONFIG_HOME/obs-studio/global.ini" <<'INI'
 [General]

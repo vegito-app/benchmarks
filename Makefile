@@ -12,3 +12,7 @@ report:
 	python3 report.py "$(JOB)"
 publish:
 	python3 publication/publish_suite.py --job "$(JOB)" --publish-reviewed
+
+.PHONY: campaign
+campaign:
+	python3 -u campaign.py

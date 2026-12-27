@@ -1,5 +1,5 @@
 name: Benchmarks
-run-name: Nestor / ${{ inputs.scenario || 'suite' }}
+run-name: Nestor / ${{ inputs.scenario || 'campaign' }}
 on:
   push:
   pull_request:
@@ -8,7 +8,7 @@ on:
       scenario:
         description: Scénario supplémentaire dans Nestor Full
         type: choice
-        options: [aucun, hermes, polystrata, suite]
+        options: [aucun, hermes, polystrata, suite, campaign]
         default: aucun
 permissions:
   contents: read
@@ -34,11 +34,11 @@ jobs:
     runs-on: nestor-full-gpu
     permissions: {}
     concurrency: nestor-polystrata
-    timeout-minutes: 150
+    timeout-minutes: 350
     steps:
       - name: Request the reviewed recipe in Nestor Full
         env:
-          SCENARIO: ${{ inputs.scenario || 'suite' }}
+          SCENARIO: ${{ inputs.scenario || 'campaign' }}
         run: |
           echo "$GITHUB_RUN_ID $SCENARIO" > /tmp/bench-request
           file="/tmp/bench-status-$GITHUB_RUN_ID"
