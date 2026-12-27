@@ -9,15 +9,35 @@
 <p>PolyStrata · RTX 2080 Ti · Limite de 200 W</p>
 <p>Chaque cycle répète la même demande de code Python. Comparez les premières réponses entre elles. Le deuxième passage réutilise le cache du prompt. Le débit exclut le chargement du modèle et la lecture du prompt.</p>
 <nav><button id="refresh">Actualiser</button><span id="state" role="status"></span></nav>
-<main></main><footer><a href="index.json">Catalogue JSON</a><span>Mesures réalisées dans Nestor Full</span></footer>
+<aside></aside><main></main><footer><a href="index.json">Catalogue JSON</a><span>Mesures réalisées dans Nestor Full</span></footer>
 <script>
 const main=document.querySelector('main'), state=document.querySelector('#state');
 function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
 async function json(url){const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error(res.status);return res.json()}
+async function catalogue(){
+const base='https://storage.googleapis.com/storage/v1/b/moov-438615-europe-west1-public-images-web/o';
+const prefix='vegito-app/benchmarks/';
+try{
+const url=base+'?prefix='+encodeURIComponent(prefix)+'&delimiter=%2F&fields=items(name,generation)';
+const {items}=await json(url);
+const index=items.find(item=>item.name===prefix+'index.json');
+if(!/^\d+$/.test(index.generation))throw Error('generation');
+const fresh=base+'/'+encodeURIComponent(index.name)+'?alt=media&generation='+index.generation;
+const data=await json(fresh);
+document.querySelector('footer a').href=fresh;
+const reports=items.map(x=>x.name.slice(prefix.length)).filter(x=>/^job-[a-f0-9]{16}\.html$/.test(x)).sort().reverse();
+const aside=document.querySelector('aside');aside.replaceChildren();
+if(reports.length){
+add(aside,'h2','Hermes · Utilisation des outils');
+for(const file of reports)add(add(aside,'p',''),'a','Rapport GitHub Actions '+parseInt(file.slice(4,-5),16)).href=file;
+}
+return data
+}catch{return json('index.json')}
+}
 async function render(){
 state.textContent='Chargement…';
 try{
-const {runs}=await json('index.json'), fragment=document.createDocumentFragment();
+const {runs}=await catalogue(), fragment=document.createDocumentFragment();
 for(const row of runs){
 if(!/^runs\/[\w-]+\/results\.json$/.test(row.data))continue;
 const dir=row.data.slice(0,-12);
