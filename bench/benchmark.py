@@ -60,7 +60,7 @@ if not stock and hashlib.sha256(prompt_bytes).hexdigest() != "0cf1168218f17444cf
     raise ValueError("Prompt modifié")
 prompt = prompt_bytes.decode().rstrip("\n")
 save("options.json", settings)
-result = dict(id=run.name, model=model, prompt=prompt, parameters=settings, quantization=None,
+result = dict(layout="quad-v1", id=run.name, model=model, prompt=prompt, parameters=settings, quantization=None,
               generation_seconds=None, ttft_seconds=None, tokens_per_second=None,
               syntax=None, video=None)
 error = None

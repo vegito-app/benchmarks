@@ -54,6 +54,8 @@ def prepare(job, fetch, public):
                         checks={k:v=="pass" for k,v in r["checks"].items()},
                         cpu_pct=metric(r["cpu_pct"]), ram_mib=metric(r["ram_mib"]),
                         cached=metric(r["timings"].get("cache_n",r["usage"].get("prompt_tokens_details",{}).get("cached_tokens",0))))
+            if r.get("layout") == "quad-v1":
+                take["layout"] = "quad-v1"
             row["takes"].append(take)
             (folder/"results.json").write_text(json.dumps(dict(engine=engine,quant=quant,**take),indent=2))
     (public/f"campaign-{job}.json").write_text(json.dumps(data,indent=2))
