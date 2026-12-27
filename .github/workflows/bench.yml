@@ -1,4 +1,5 @@
 name: Benchmarks
+run-name: Nestor / ${{ inputs.scenario || 'suite' }}
 on:
   push:
   pull_request:
@@ -7,7 +8,7 @@ on:
       scenario:
         description: Scénario supplémentaire dans Nestor Full
         type: choice
-        options: [aucun, hermes, polystrata]
+        options: [aucun, hermes, polystrata, suite]
         default: aucun
 permissions:
   contents: read
@@ -27,18 +28,19 @@ jobs:
         shell: bash
   nestor:
     needs: http
-    if: github.event_name == 'workflow_dispatch' && inputs.scenario != 'aucun' && github.ref == 'refs/heads/main' && vars.NESTOR_GPU_ENABLED == 'true'
-    runs-on: [self-hosted, linux, nestor-full-gpu]
-    environment: nestor-gpu
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.scenario != 'aucun' && github.ref == 'refs/heads/main' && vars.NESTOR_GPU_ENABLED == 'true') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/feat/polystrata-nestor' && contains(github.event.head_commit.message, '[nestor]'))
+    runs-on: nestor-full-gpu
+    permissions: {}
     concurrency: nestor-polystrata
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - if: inputs.scenario == 'hermes'
-        run: python3 hermes_bench.py | tee -a "$GITHUB_STEP_SUMMARY"
-        shell: bash
-      - if: inputs.scenario == 'polystrata'
-        run: python3 loop.py --cycles 1 | tee -a "$GITHUB_STEP_SUMMARY"
-        shell: bash
+      - name: Request the reviewed recipe in Nestor Full
+        env:
+          SCENARIO: ${{ inputs.scenario || 'suite' }}
+        run: |
+          echo "$GITHUB_RUN_ID $SCENARIO" > /tmp/bench-request
+          file="/tmp/bench-status-$GITHUB_RUN_ID"
+          until test -s "$file"; do sleep 10; done
+          test "$(cat "$file")" = 0
