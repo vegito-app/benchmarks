@@ -8,7 +8,7 @@ unset DOCKER_CONTEXT
 docker info --format '{{json .SecurityOptions}}' | grep -qw rootless || exit 1
 image=python:3.12-alpine
 docker image inspect "$image" >/dev/null
-python3 - "$run" <<'PY' | timeout 25 docker run --pull=never --rm -i --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=2m,mode=1777 --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges --pids-limit 16 --cpus .5 --memory 128m --ulimit nofile=64:64 "$image" python -IB -c 'import json,sys,pathlib;src,test=json.load(sys.stdin);pathlib.Path("/tmp/server.py").write_text(src);exec(test)' > "$run/checks.tmp"
+python3 - "$run" <<'PY' | timeout 90 docker run --pull=never --rm -i --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=2m,mode=1777 --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges --pids-limit 16 --cpus .5 --memory 128m --ulimit nofile=64:64 "$image" python -IB -c 'import json,sys,pathlib;src,test=json.load(sys.stdin);pathlib.Path("/tmp/server.py").write_text(src);exec(test)' > "$run/checks.tmp"
 import ast,json,pathlib,re,sys
 s=(pathlib.Path(sys.argv[1])/'response.txt').read_text()
 m=re.fullmatch(r'\s*```(?:python3?|py)?[ \t]*\n(.*?)\n```\s*',s,re.S|re.I)

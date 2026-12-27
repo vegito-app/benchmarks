@@ -103,6 +103,21 @@ try:
                 raise RuntimeError('Check failed: rows and all((float(x[-1].split()[0]) == 200 for x in rows))')
         suites.append(suite.name)
         time.sleep(3)
+    if os.getenv("BENCH_HERMES") == "1":
+        log("Hermes Webapp")
+        with (job / "web.json").open("w") as out:
+            sp.run([sys.executable, CODE / "hermes_bench.py"], stdout=out, check=True, timeout=100)
+        log("Hermes tools")
+        runner = sp.Popen([str(Path.home() / "hermes/.venv/bin/python"), CODE / "hermes_tools.py",
+                           job / "tools.json"])
+        deadline = time.monotonic() + 800
+        while runner.poll() is None:
+            gpu()
+            if time.monotonic() > deadline:
+                raise TimeoutError("Hermes")
+            time.sleep(3)
+        if runner.returncode not in (0, 2):
+            raise RuntimeError("Hermes scenario failed")
 finally:
     stop(runner)
     stop(server)

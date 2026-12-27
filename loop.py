@@ -15,7 +15,10 @@ DEFAULT = "/workspaces/ai-nestor/.containers/nestor/benchmarks/poly-real"
 
 
 def cycle(root):
-    job = "job-" + secrets.token_hex(8)
+    job = os.getenv("BENCH_JOB") or "job-" + secrets.token_hex(8)
+    import re
+    if not re.fullmatch(r"job-[a-f0-9]{16}", job):
+        raise ValueError("Invalid job")
     print(time.strftime("%FT%T"), job, root / (job + ".log"), flush=True)
     with (root / (job + ".log")).open("xb") as log:
         proc = subprocess.Popen([sys.executable, "-I", "-u", CODE / "pair.py", job],
