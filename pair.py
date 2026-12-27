@@ -36,6 +36,7 @@ def preflight():
     if Path('/tmp/.X11-unix/X190').exists():
         raise RuntimeError("Check failed: not Path('/tmp/.X11-unix/X190').exists()")
     with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(('127.0.0.1', 18245))
     if not sp.run(['pgrep', '-x', 'strata-poly'], stdout=sp.DEVNULL).returncode == 1:
         raise RuntimeError("Check failed: sp.run(['pgrep', '-x', 'strata-poly'], stdout=sp.DEVNULL).returncode == 1")

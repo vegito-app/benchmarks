@@ -32,11 +32,29 @@ python3 hermes_bench.py --samples 20
 
 Mesure la médiane et le 95e percentile du temps de réponse de /api/status en direct et via le proxy interne. Vérifie la cohérence des paramètres d’authentification sans les journaliser. Ce scénario ne sollicite aucun modèle ni outil de l’agent.
 
+## Scénarios et rapport local
+
+Depuis la racine du dépôt dans Nestor Full, `make test` exécute les tests unitaires et la référence HTTP. `make hermes` chronomètre la Webapp et `make polystrata` lance les deux prises OBS.
+
+`make suite` exécute les deux prises, interroge la Webapp puis teste les outils du registre Hermes avec le serveur à 4 096 tokens. Après arrêt du serveur, la suite démarre le même modèle avec un contexte de 65 536 tokens pour Hermes Agent. Le fichier de configuration initial reste intact.
+
+| Scénario | Preuve recherchée |
+| --- | --- |
+| lookup | Appel de bench_lookup avec B7 puis restitution exacte du code aléatoire |
+| chain | Transmission de ce code à bench_confirm puis restitution du reçu aléatoire |
+| no_tool | Réponse JADE sans appel |
+
+Les outils de test vivent en mémoire dans un profil temporaire. Un texte simulant un appel ne suffit pas. Les essais ne couvrent ni les outils système ni les services externes d’un profil utilisateur. Chaque modèle peut être testé sur son propre serveur local avec `BENCH_MODEL` et le script hermes_tools.py. La suite intégrée est calibrée pour Qwen4 UD-Q3_K_XL.
+
+Le rapport HTML autonome est généré dans le dossier du job. Pour le reconstruire sans nouvelle inférence ni envoi, utiliser `make report JOB=job-…`. Conserver les fichiers du runtime. La commande `make publish JOB=job-…` depuis AI Assistant envoie les deux prises après validation.
+
 ## CI
 
-Chaque push et pull request exécute les tests et une référence HTTP sur la boucle locale avec 10 requêtes de chauffe et 100 chronométrées. Aucun accès au lab pour ces tests. Résultats dans le résumé GitHub Actions.
+Les PR et les push ordinaires exécutent les tests sur GitHub. Une PR ne déclenche aucun benchmark GPU. Après fusion sur main, sélectionner Benchmarks dans Actions puis hermes, polystrata ou suite. La variable NESTOR_GPU_ENABLED doit valoir true. Le lancement de validation avant fusion est réservé au push marqué [nestor] sur feat/polystrata-nestor.
 
-Après intégration sur main, le lancement manuel permet de choisir hermes ou polystrata. Il exige un runner Linux dédié dans Nestor Full étiqueté nestor-full-gpu, un environnement protégé nestor-gpu et la variable de dépôt NESTOR_GPU_ENABLED=true. Réserver ce runner aux workflows de confiance, sans accès aux PR externes ni à la clé de publication. Les enregistrements restent dans Nestor.
+Le runner nestor-full-benchmarks, étiquette nestor-full-gpu, est un conteneur séparé du Docker rootless interne. Il ne reçoit aucun volume, accès X11, clé de publication ni socket hôte. Son étape dépose un numéro de run et un nom de scénario. Le processus Nestor ci/worker.py vérifie avec GitHub la révision autorisée et le workflow avant de lancer une cible Make locale. Il n’exécute aucun fichier reçu du runner.
+
+Pour une nouvelle installation, faire passer un jeton temporaire d’enregistrement du dépôt sur l’entrée standard de `bash ci/register.sh` dans Nestor Full. Pour mettre à jour le processus Nestor, arrêter le précédent après le dernier travail puis lancer `python3 -u ci/worker.py "$(git rev-parse HEAD)"` depuis un clone propre de la révision relue. Relancer ce processus après recréation de Nestor. Ne pas faire tourner plusieurs versions en parallèle. Le runner redémarre avec son moteur Docker tant que ses données sont conservées.
 
 ## Publication depuis AI Assistant
 
@@ -58,3 +76,5 @@ python3 publication/publish_suite.py --job "$job" --publish-reviewed
 Remplacer $job par l’identifiant job-… affiché pendant le cycle. Les seuls objets publiés sont les deux MP4, deux relevés GPU, deux JSON filtrés et la mise à jour de l’index. Le client vérifie les empreintes SFTP et HTTPS. Une réponse en cache peut retarder la validation du catalogue.
 
 Un seul éditeur doit publier à la fois. Avec POLY_GCS_BUCKET, le client lit la génération courante dans le bucket public avant de fusionner le catalogue et après écriture. Si le CDN conserve une ancienne version, il affiche le lien de la génération vérifiée.
+
+Pour automatiser une suite depuis AI Assistant, démarrer `python3 publication/wait_publish.py --run ID_GITHUB --sha SHA_COMPLET --publish` avec la révision relue. Le client attend que GitHub confirme la réussite et que la suite locale ait écrit son marqueur de fin. Il publie aussi le rapport HTML filtré des appels d’outils. Chaque commande suit une seule exécution. Sans `--publish`, aucune écriture SFTP.
