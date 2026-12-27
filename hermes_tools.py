@@ -63,8 +63,13 @@ def main():
     from urllib.request import urlopen
     with urlopen("http://127.0.0.1:18245/health", timeout=5) as response:
         health = json.load(response)
+    if os.getenv("BENCH_ENGINE") == "llama.cpp CUDA":
+        with urlopen("http://127.0.0.1:18245/props", timeout=5) as response:
+            health["max_context"]=json.load(response)["default_generation_settings"]["n_ctx"]
+        with urlopen("http://127.0.0.1:18245/v1/models", timeout=5) as response:
+            health["model"]=json.load(response)["data"][0]["id"]
     ctx = int(health["max_context"])
-    mode = "agent" if ctx >= 64000 else "registry"
+    mode = "agent" if ctx >= 64000 and target.name != "registry.json" else "registry"
     if target.name == "agent.json" and mode != "agent":
         raise RuntimeError("Agent requires at least 64K")
     with tempfile.TemporaryDirectory() as home:

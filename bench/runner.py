@@ -96,7 +96,7 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         env=dict(os.environ,POLY_HOST=args.host, NESTOR_CAPTURE_DISPLAY=os.environ.get("NESTOR_CAPTURE_DISPLAY",":190"))
         env.setdefault("NESTOR_TEST_DOCKER_HOST","tcp://127.0.0.1:2375")
-        known={x["id"]:dict(x,details={"quantization_level":"UD-Q3_K_XL"}) for x in http(args.host,"/v1/models")["data"]}
+        known={x["id"]:dict(x,details={"quantization_level":env.get("BENCH_QUANT","UD-Q3_K_XL")}) for x in http(args.host,"/v1/models")["data"]}
         assert float(output(["nvidia-smi","--query-gpu=power.limit","--format=csv,noheader,nounits"]))==200
         for model in args.model:
             if model not in known: parser.error(f"Model unavailable: {model}")
@@ -107,7 +107,7 @@ def main():
         security=json.loads(output(["docker","-H",docker_host,"info","--format","{{json .SecurityOptions}}"]))
         if "name=rootless" not in security: parser.error("Docker daemon is not rootless")
         output(["docker","-H",docker_host,"image","inspect","--format","{{.Id}}","python:3.12-alpine"])
-        files=("runner.py","benchmark.py","studio.sh","check.sh","check_http.py","prompt.txt","options.json")
+        files=("stock.txt","stock_cases.py","runner.py","benchmark.py","studio.sh","check.sh","check_http.py","prompt.txt","options.json")
         version={name:digest(BASE/name) for name in files}
         suite=Path(os.environ["POLY_ROOT"])/"bench/runs"/(dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")+f"-{os.getpid()}")
         suite.mkdir(parents=True)
@@ -134,7 +134,7 @@ def main():
                         run=suite/f"{suite.name}-{safe}-{repeat:03d}"
                         run.mkdir()
                         print(run,flush=True)
-                        write(run/"manifest.json",dict(model=known[model],runner_hashes=version,repeat=repeat,started=utc(),polystrata_commit="1d358f5cc985e559ff9ec0517c23836cb659e4a5",parameters=dict(json.loads((BASE/"options.json").read_text()),model=model),prompt_sha256=version["prompt.txt"],loaded_before=http(args.host,"/v1/models").get("data",[])))
+                        write(run/"manifest.json",dict(model=known[model],runner_hashes=version,repeat=repeat,started=utc(),engine_commit=env.get("BENCH_REV","1d358f5cc985e559ff9ec0517c23836cb659e4a5"),parameters=dict(json.loads((BASE/"options.json").read_text()),model=model),prompt_sha256=version["stock.txt" if env.get("BENCH_TASK")=="stock" else "prompt.txt"],loaded_before=http(args.host,"/v1/models").get("data",[])))
                         write(run/"environment.json",dict(kernel=platform.release(),architecture=platform.machine(),python=platform.python_version(),gpu=output(["nvidia-smi","--query-gpu=name,driver_version,memory.total","--format=csv"]),docker_security=security))
                         event(run,"capture")
                         try:
@@ -145,7 +145,7 @@ def main():
                             xml_report(run,checks)
                             result=json.loads((run/"results.json").read_text())
                             result["checks"]=checks
-                            result["all_tests_passed"]=len(checks)==5 and all(x=="pass" for x in checks.values())
+                            result["all_tests_passed"]=len(checks)==(23 if env.get("BENCH_TASK")=="stock" else 5) and all(x=="pass" for x in checks.values())
                             write(run/"results.json",result)
                             write(run/"artifact-hashes.json",{p.name:digest(p) for p in run.iterdir() if p.is_file() and p.name not in ("runner-status.json","runner-timeline.jsonl","artifact-hashes.json")})
                             event(run,"complete",all_tests_passed=result["all_tests_passed"])

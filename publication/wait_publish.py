@@ -42,7 +42,7 @@ def main():
     args = parser.parse_args()
     job = f"job-{args.run:016x}"
     url = f"https://api.github.com/repos/vegito-app/benchmarks/actions/runs/{args.run}"
-    for _ in range(150):
+    for _ in range(360):
         with urlopen(url, timeout=20) as res:
             run = json.load(res)
         if (run["head_sha"] != args.sha or run["path"] != ".github/workflows/bench.yml"
@@ -53,6 +53,10 @@ def main():
             if run["conclusion"] != "success":
                 sys.exit("CI failed")
             ssh("test", "-f", f"{ROOT}/{job}/complete")
+            if run["display_title"] == "Nestor / campaign":
+                from campaign import publish
+                publish(job, args.publish)
+                return
             cmd = [sys.executable, Path(__file__).with_name("publish_suite.py"), "--job", job]
             if args.publish:
                 cmd.append("--publish-reviewed")

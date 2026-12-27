@@ -40,7 +40,7 @@ def main(sha):
         time.sleep(10)
         try:
             request = inside("sh","-c","head -c 100 /tmp/bench-request 2>/dev/null || true").decode("ascii").strip()
-            match = re.fullmatch(r"([0-9]{1,14}) (hermes|polystrata|suite)", request)
+            match = re.fullmatch(r"([0-9]{1,14}) (hermes|polystrata|suite|campaign)", request)
             if not match:
                 continue
             number, scenario = match.groups()
