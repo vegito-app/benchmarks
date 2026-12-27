@@ -16,7 +16,7 @@ def check(method,path,body,status,expected=None):
         raw=r.read(65537)
         if len(raw)>65536: raise ValueError('Response too large')
         value=json.loads(raw.decode('utf-8'))
-        if expected is not None and value!=expected: raise ValueError('JSON mismatch')
+        if expected is not None and json.dumps(value,sort_keys=True)!=json.dumps(expected,sort_keys=True): raise ValueError('JSON mismatch')
     finally:
         conn.close()
 
@@ -27,6 +27,8 @@ cases=[('health','GET','/health',None,200,{'status':'ok'}),
        ('invalid','POST','/echo',b'{',400,None),
        ('unknown','GET','/unknown',None,404,None),
        ('unknown_post','POST','/unknown',b'{}',404,None)]
+if 'reservations' in globals():
+    cases.extend(reservations())
 report={}
 try:
     for label,*args in cases:

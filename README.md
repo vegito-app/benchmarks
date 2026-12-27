@@ -78,3 +78,11 @@ Remplacer $job par l’identifiant job-… affiché pendant le cycle. Les seuls 
 Un seul éditeur doit publier à la fois. Avec POLY_GCS_BUCKET, le client lit la génération courante dans le bucket public avant de fusionner le catalogue et après écriture. Si le CDN conserve une ancienne version, il affiche le lien de la génération vérifiée.
 
 Pour automatiser une suite depuis AI Assistant, démarrer `python3 publication/wait_publish.py --run ID_GITHUB --sha SHA_COMPLET --publish` avec la révision relue. Le client attend que GitHub confirme la réussite et que la suite locale ait écrit son marqueur de fin. Il publie aussi le rapport HTML filtré des appels d’outils. Chaque commande suit une seule exécution. Sans `--publish`, aucune écriture SFTP.
+
+### Campagne comparative
+
+Dans Nestor Full, lancer `make campaign` ou choisir `campaign` dans Actions avec le worker épinglé au commit relu. Le runner attend au plus 90 minutes la présence des deux GGUF en deux parties sous `/workspaces/ai/huggingface` et des deux exécutables indiqués dans campaign.py. Préparer llama-server avec CUDA pour la carte locale et vérifier les sommes des modèles avant le lancement.
+
+Le même serveur reste chargé à 65 536 tokens par configuration pour le test HTTP simple, la réservation puis sa répétition, le registre Hermes et l’agent. OBS tourne sur :1 et ne filme que les terminaux privés. Le test exige une limite de 200 W. La comparaison porte sur les moteurs avec leurs optimisations respectives. Un seul cycle ne suffit pas pour estimer la variabilité. Les contrôles de stock sont séquentiels, une erreur peut donc en affecter plusieurs. Les échecs fonctionnels restent visibles. Une erreur d’infrastructure bloque la publication.
+
+Depuis la session de publication configurée, lancer `python3 publication/wait_publish.py --run NUMERO --sha COMMIT --publish`. Le catalogue campaign-job-….json est envoyé après contrôle des fichiers SFTP et HTTPS. Le site découvre les campagnes sans modifier index.json ni les archives.

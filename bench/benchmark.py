@@ -49,9 +49,14 @@ visible = dict(os.environ, DISPLAY=os.environ.get("NESTOR_VISIBLE_DISPLAY", ":1"
 log = base / "obs.log"
 settings = json.loads((reference / "options.json").read_text())
 settings["model"] = model
-prompt_bytes = (reference / "prompt.txt").read_bytes()
+stock = os.getenv("BENCH_TASK") == "stock"
+engine = os.getenv("BENCH_ENGINE", "PolyStrata v0.2.20-poly.18")
+prompt_bytes = (reference / ("stock.txt" if stock else "prompt.txt")).read_bytes()
+settings["options"]["num_ctx"] = int(os.getenv("BENCH_CTX","4096"))
+if stock:
+    settings["options"]["num_predict"] = 3072
 Path("prompt.txt").write_bytes(prompt_bytes)
-if hashlib.sha256(prompt_bytes).hexdigest() != "0cf1168218f17444cf75bd4621fe241edc25206128eb819b0b622667f339b0bf":
+if not stock and hashlib.sha256(prompt_bytes).hexdigest() != "0cf1168218f17444cf75bd4621fe241edc25206128eb819b0b622667f339b0bf":
     raise ValueError("Prompt modifié")
 prompt = prompt_bytes.decode().rstrip("\n")
 save("options.json", settings)
@@ -72,9 +77,13 @@ def recording_log():
 def interrupt(sig, _):
     raise RuntimeError("OBS a arrêté la capture" if sig == signal.SIGUSR1 else "Arrêt ou limite de temps")
 
+samples = []
 def monitor():
     while not monitor_done.wait(1):
         try:
+            cpu = list(map(int, Path("/proc/stat").read_text().splitlines()[0].split()[1:9]))
+            mem = {x.split(":")[0]:int(x.split()[1]) for x in Path("/proc/meminfo").read_text().splitlines()}
+            samples.append((sum(cpu), cpu[3]+cpu[4], (mem["MemTotal"]-mem["MemAvailable"])/1024))
             os.kill(int((base / "obs.pid").read_text()), 0)
             if "Recording Stop" not in recording_log():
                 continue
@@ -108,9 +117,9 @@ try:
     status("preparing")
     with urllib.request.urlopen(url+"/v1/models", timeout=5) as reply:
         assert model in [x["id"] for x in json.load(reply)["data"]]
-    result["engine"]="PolyStrata v0.2.20-poly.18"
-    result["engine_sha256"]=hashlib.sha256((Path(os.environ["POLY_ROOT"])/"build/strata-poly").read_bytes()).hexdigest()
-    result["quantization"]="UD-Q3_K_XL"
+    result["engine"]=engine
+    result["engine_sha256"]=hashlib.sha256((Path(os.environ["POLY_ROOT"])/os.getenv("BENCH_BINARY","build/strata-poly")).read_bytes()).hexdigest()
+    result["quantization"]=os.getenv("BENCH_QUANT","UD-Q3_K_XL")
     expected = os.environ.get("NESTOR_EXPECT_QUANT", "Q4_K_M" if model == "qwen4:35b-a3b" else "")
     if expected and result["quantization"] != expected:
         raise RuntimeError("Quantification inattendue")
@@ -125,13 +134,13 @@ try:
     if '"nvitop"' not in tree:
         raise RuntimeError("Volet nvitop absent")
     display = Path("live.txt").resolve()
-    display.write_text(f"PolyStrata  {model}    RTX 2080 Ti  |  200 W\n\n")
+    display.write_text(f"{engine}  {model}    RTX 2080 Ti  |  200 W\n\n")
     for line in tree.splitlines():
         if re.search(r'"(?:sh|OBS Benchmark gauche)":', line):
             command("xkill", "-id", line.split()[0], env=private)
     with open("terminal.log", "wb") as out:
-        sp.Popen(["xterm", "-T", "OBS Benchmark gauche", "-fn", "9x15",
-                  "-geometry", "94x55+8+8", "-b", "8", "-bg", "#101820", "-fg", "#edf4fa",
+        sp.Popen(["xterm", "-T", "OBS Benchmark gauche", "-fa", "DejaVu Sans Mono", "-fs", "19",
+                  "-geometry", "98x13+0+442", "-b", "8", "-bg", "#101820", "-fg", "#edf4fa",
                   "-e", "tail", "-n", "+1", "-f", str(display)],
                  env=private, stdin=sp.DEVNULL, stdout=out, stderr=out, start_new_session=True)
     time.sleep(1)
@@ -153,7 +162,10 @@ try:
     if "Recording Stop" in recording_log():
         raise RuntimeError("OBS s’est arrêté avant PolyStrata")
     status("generating")
-    payload=dict(model=model, messages=[dict(role="user",content=prompt)],stream=True,temperature=0,seed=42,max_tokens=1536,chat_template_kwargs={"enable_thinking":False},reasoning_effort="off",stream_options={"include_usage":True})
+    payload=dict(model=model, messages=[dict(role="user",content=prompt)],stream=True,temperature=0,seed=42,max_tokens=settings["options"]["num_predict"],chat_template_kwargs={"enable_thinking":False},reasoning_effort="off",stream_options={"include_usage":True})
+    if engine=="llama.cpp CUDA":
+        payload.pop("reasoning_effort")
+        payload["cache_prompt"]=True
     save("request.json",payload)
     request=urllib.request.Request(url+"/v1/chat/completions",json.dumps(payload).encode(),{"Content-Type":"application/json"})
     timings={}
@@ -188,9 +200,11 @@ try:
     result["generation_seconds"] = time.monotonic() - generation
     if not final or result["ttft_seconds"] is None:
         raise RuntimeError("Flux PolyStrata incomplet ou vide")
-    result.update(timings=timings,usage=usage,tokens_per_second=timings.get("predicted_per_second"))
+    count=usage.get("completion_tokens") or timings.get("predicted_n")
+    rate=(count-1)/(result["generation_seconds"]-result["ttft_seconds"]) if count and count>1 else None
+    result.update(timings=timings,usage=usage,observed_rate=rate,tokens_per_second=timings.get("predicted_per_second") or rate)
     with open(display,"a") as live:
-        print("\n\nPolyStrata |",result["tokens_per_second"],"tok/s  |  TTFT",round(result["ttft_seconds"],3),"s",file=live)
+        print("\n\n",engine,"|",result["tokens_per_second"],"tok/s  |  TTFT",round(result["ttft_seconds"],3),"s",file=live)
     time.sleep(2)
     raw = Path("response.txt").read_text()
     fence = re.fullmatch(r"\s*```(?:python|python3|py)?[^\S\n]*\n(.*?)\n```\s*", raw, flags=re.S | re.I)
@@ -239,6 +253,10 @@ finally:
         except Exception as exc:
             error = error or str(exc)
     Path("obs.log").write_text(recording_log())
+    if len(samples)>1:
+        a,b = samples[0],samples[-1]
+        result["cpu_pct"]=round(100*(1-(b[1]-a[1])/max(1,b[0]-a[0])),2)
+        result["ram_mib"]=max(s[2] for s in samples)
     result["error"] = error
     save("results.json", result)
     status("error" if error else "complete", error=error, syntax=result["syntax"])

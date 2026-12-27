@@ -13,8 +13,9 @@ import ast,json,pathlib,re,sys
 s=(pathlib.Path(sys.argv[1])/'response.txt').read_text()
 m=re.fullmatch(r'\s*```(?:python3?|py)?[ \t]*\n(.*?)\n```\s*',s,re.S|re.I)
 s=m[1] if m else s
-ast.parse(s)
-print(json.dumps([s,pathlib.Path('check_http.py').read_text()]))
+import os
+extra=pathlib.Path('stock_cases.py').read_text() if os.environ.get('BENCH_TASK')=='stock' else ''
+print(json.dumps([s,extra+'\n'+pathlib.Path('check_http.py').read_text()]))
 PY
 mv "$run/checks.tmp" "$run/checks.json"
 cat "$run/checks.json"
