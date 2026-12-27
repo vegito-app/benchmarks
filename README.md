@@ -44,6 +44,7 @@ Le client séparé récupère les deux passages via SSH et publie avec le seul c
 
 ```bash
 export POLY_SOURCE_ROOT=/workspaces/ai-nestor/.containers/nestor/benchmarks/poly-real
+export POLY_GCS_BUCKET=moov-438615-europe-west1-public-images-web
 export POLY_SSH_ALIAS=ai-nestor
 export POLY_SFTP_HOST=files.vegito.app POLY_SFTP_PORT=23222
 export POLY_CDN_BASE=https://images.vegito.app/vegito-app/benchmarks/
@@ -55,3 +56,5 @@ python3 publication/publish_suite.py --job "$job" --publish-reviewed
 ```
 
 Remplacer $job par l’identifiant job-… affiché pendant le cycle. Les seuls objets publiés sont les deux MP4, deux relevés GPU, deux JSON filtrés et la mise à jour de l’index. Le client vérifie les empreintes SFTP et HTTPS. Une réponse en cache peut retarder la validation du catalogue.
+
+Un seul éditeur doit publier à la fois. Avec POLY_GCS_BUCKET, le client lit la génération courante dans le bucket public avant de fusionner le catalogue et après écriture. Si le CDN conserve une ancienne version, il affiche le lien de la génération vérifiée.
