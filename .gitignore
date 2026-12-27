@@ -1,0 +1,11 @@
+__pycache__/
+*.lock
+*.log
+*.pid
+bench/config/
+bench/video/
+bench/Xauthority
+bench/.auth.*
+bench/runs/
+.env
+.venv/

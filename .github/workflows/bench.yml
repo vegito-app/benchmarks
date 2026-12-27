@@ -1,0 +1,44 @@
+name: Benchmarks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scénario supplémentaire dans Nestor Full
+        type: choice
+        options: [aucun, hermes, polystrata]
+        default: aucun
+permissions:
+  contents: read
+jobs:
+  http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m compileall -q bench publication *.py
+          for file in *.sh bench/*.sh; do bash -n "$file"; done
+          python3 -m unittest -v
+          python3 http_bench.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+  nestor:
+    needs: http
+    if: github.event_name == 'workflow_dispatch' && inputs.scenario != 'aucun' && github.ref == 'refs/heads/main' && vars.NESTOR_GPU_ENABLED == 'true'
+    runs-on: [self-hosted, linux, nestor-full-gpu]
+    environment: nestor-gpu
+    concurrency: nestor-polystrata
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: inputs.scenario == 'hermes'
+        run: python3 hermes_bench.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - if: inputs.scenario == 'polystrata'
+        run: python3 loop.py --cycles 1 | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

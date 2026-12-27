@@ -1,0 +1,1 @@
+Écris uniquement le code Python 3 d’un serveur HTTP autonome avec la bibliothèque standard. Écoute sur 127.0.0.1:8080. GET /health renvoie 200 et le JSON {"status":"ok"}. POST /echo renvoie 200 et le JSON reçu, ou 400 si le JSON est invalide. Toute route inconnue renvoie 404. Toutes les réponses sont en JSON UTF-8. Aucun Markdown ni explication.
